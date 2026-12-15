@@ -1,0 +1,105 @@
+name: Google Play Upload (resumable)
+description: Upload Android app bundles and APKs to Google Play in resumable chunks, with timeouts, retries and progress, and release them to one or more tracks.
+author: Heliopsy
+branding:
+  icon: upload-cloud
+  color: green
+
+inputs:
+  service-account-json:
+    description: The service account's JSON key, as plain text (pass a secret).
+    required: true
+  package-name:
+    description: Application id, e.g. com.example.app.
+    required: true
+  release-files:
+    description: The .aab and/or .apk files to upload. Newline or comma separated; globs work (out/**/*.aab).
+    required: true
+  tracks:
+    description: Track(s) to release to, newline or comma separated (internal, alpha, beta, production or a closed track's name).
+    required: false
+    default: internal
+  status:
+    description: Release status, completed | inProgress | draft | halted. inProgress needs user-fraction.
+    required: false
+    default: completed
+  user-fraction:
+    description: Share of users for a staged rollout, above 0 and below 1 (status inProgress or halted).
+    required: false
+  release-name:
+    description: Release name shown in Play Console. Play uses the version name when empty.
+    required: false
+  release-notes:
+    description: |
+      What's new. Plain text is one language (release-notes-language), or one block per language,
+      each starting with a "<language>: " line, e.g. "en-US: Bug fixes." then "de-DE: Fehlerbehebungen.".
+    required: false
+  release-notes-language:
+    description: Language of plain-text release-notes.
+    required: false
+    default: en-US
+  whatsnew-directory:
+    description: Directory of whatsnew-<language> files (whatsnew-en-US, whatsnew-de-DE, ...), instead of release-notes.
+    required: false
+  truncate-release-notes:
+    description: Cut notes over Play's 500 character limit instead of failing before the upload.
+    required: false
+    default: "false"
+  in-app-update-priority:
+    description: In-app update priority of the release, 0 to 5.
+    required: false
+  changes-not-sent-for-review:
+    description: Commit with changesNotSentForReview, so the changes wait in Play Console until you send them for review.
+    required: false
+    default: "false"
+  mapping-file:
+    description: R8/ProGuard mapping.txt to attach to every uploaded version code.
+    required: false
+  debug-symbols:
+    description: Native debug symbols .zip to attach to every uploaded version code.
+    required: false
+  version-codes-to-retain:
+    description: Version codes from earlier releases to keep in the new release, comma separated.
+    required: false
+  validate-only:
+    description: Upload and set the tracks, ask Play to validate the edit, then delete it. Nothing is published.
+    required: false
+    default: "false"
+  chunk-size-mb:
+    description: Upload chunk size in MiB, rounded to a multiple of 256 KiB.
+    required: false
+    default: "8"
+  chunk-timeout-seconds:
+    description: Time one chunk may take before it is retried.
+    required: false
+    default: "120"
+  final-chunk-timeout-seconds:
+    description: Time the last chunk may take. Play answers it only after it has processed the file.
+    required: false
+    default: "300"
+  processing-timeout-seconds:
+    description: Time to wait for Play to process a file it has fully received but not answered for.
+    required: false
+    default: "900"
+  retries:
+    description: Retries per chunk or request after a timeout, a network error, 429 or 5xx. The count starts again whenever a chunk gets through.
+    required: false
+    default: "6"
+  timeout-minutes:
+    description: Overall limit. When it passes, the action stops, deletes the edit and fails.
+    required: false
+    default: "45"
+  ip-family:
+    description: auto, ipv4 or ipv6. ipv4 avoids a broken IPv6 route on some self-hosted runners.
+    required: false
+    default: auto
+
+outputs:
+  version-codes:
+    description: Version codes of the uploaded (or already present) files, comma separated.
+  edit-id:
+    description: Id of the Play edit the action used.
+
+runs:
+  using: node24
+  main: src/main.js
