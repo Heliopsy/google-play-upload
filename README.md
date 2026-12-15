@@ -118,7 +118,7 @@ The file is uploaded, the tracks are set and Play validates the edit, then the e
 1. Gets an access token with the service account (an RS256 JWT exchanged at Google's token endpoint) and masks the key and the token in the log.
 2. Checks every input first: files exist, status and rollout fit together, release notes are within Play's 500 character limit. A mistake fails in a second, not after the upload.
 3. Creates an edit and reads each track, so a wrong track name fails before the upload.
-4. For each file, computes its SHA-256 and lists the bundles (or APKs) Play already has. If the file is there, it is not uploaded again and its version code is used. Rerunning a release that failed after the upload just finishes it.
+4. For each file, computes its SHA-256 and lists the bundles (or APKs) Play already has. If the file is there, it is not uploaded again and its version code is used. A bundle only stays on Play once an edit with it is committed: rerunning a release whose commit went through (say, to another track) skips the upload, while a bundle from an edit that was deleted is sent again.
 5. Uploads the file in chunks (below).
 6. Uploads the mapping file or native symbols, if given, then sets every track to one release with the version codes, status, rollout, name and notes.
 7. Commits the edit, or validates and deletes it with `validate-only`. On any failure the uncommitted edit is deleted.
@@ -128,7 +128,7 @@ The file is uploaded, the tracks are set and Play validates the edit, then the e
 - The upload starts a resumable session, then sends chunks of `chunk-size-mb` with `Content-Range`. Play answers each with the range it has stored, and the next chunk starts there.
 - A chunk that fails (a network error, a 429, a 5xx) or takes longer than `chunk-timeout-seconds` is retried after an exponential backoff with jitter (2 s, 4 s, 8 s ... up to 60 s, or what `Retry-After` asks for). Before resending, the action asks Play how much of the file it has and continues from there. An expired session starts over.
 - After `retries` failures in a row without progress the action gives up with the last error.
-- Play answers the last chunk only after it has processed the file, which can take many minutes for a large bundle. Sending that chunk again does not help, so once its bytes are out and `final-chunk-timeout-seconds` passes without an answer, the action stops waiting on that request and polls instead: the upload session, and Play's bundle (or APK) list for the file's SHA-256. When Play lists the file, the upload counts as done. The polling ends at `processing-timeout-seconds`.
+- Play answers the last chunk only after it has processed the file, which took 24 minutes for a 128 MB bundle in our runs. Sending that chunk again does not help, so once its bytes are out and `final-chunk-timeout-seconds` passes without an answer, the action stops waiting on that request and polls instead: the upload session, and Play's bundle (or APK) list for the file's SHA-256. When Play lists the file, the upload counts as done. The polling ends at `processing-timeout-seconds`.
 - While a bundle is still being processed Play refuses the commit ("Some of the Android App Bundle uploads are not completed yet"). The action asks again with a growing pause, also up to `processing-timeout-seconds`.
 - Each chunk logs its progress and speed:
 
