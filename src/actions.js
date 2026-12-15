@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // The few pieces of @actions/core this action needs, on plain Node.
 import fs from 'node:fs';
 import crypto from 'node:crypto';

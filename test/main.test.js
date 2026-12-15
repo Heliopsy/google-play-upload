@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // The action as the runner starts it: node src/main.js with INPUT_* variables.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

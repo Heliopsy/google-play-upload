@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // Android Publisher API v3: the edit lifecycle, tracks and the small uploads.
 import fs from 'node:fs';
 import {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // Service-account OAuth: an RS256 JWT exchanged for an access token (RFC 7523).
 import crypto from 'node:crypto';
 import { errorMessage, HttpError, isRetryableStatus } from './http.js';

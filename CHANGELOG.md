@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2 (2026-12-15)
+
+- The license is now AGPL-3.0-only (it was MIT in 1.0.0 and 1.0.1). No code change.
+
 ## 1.0.1 (2026-12-15)
 
 - The final chunk is not sent again after its bytes went out. Play answers it only once it has processed the bundle (a 128 MB bundle went unanswered for over 15 minutes), and resending it only waits again. The action now polls the session and the bundle list instead.

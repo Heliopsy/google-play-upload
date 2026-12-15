@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // A small stand-in for the Play Developer API and Google's OAuth endpoint, enough for the
 // action's flow. Behaviour per request is scripted through `hooks`.
 import http from 'node:http';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // Reads and checks every input before anything talks to Play, so a typo fails in a
 // second instead of after a 100 MB upload.
 import fs from 'node:fs';

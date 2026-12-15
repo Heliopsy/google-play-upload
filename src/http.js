@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // HTTP on node:http/node:https rather than fetch: it lets the action force the address
 // family per request and report which address a connection actually went to, which is
 // what you want to know when an upload stalls on a self-hosted runner.

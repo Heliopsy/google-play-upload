@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // Google's resumable upload protocol, chunk by chunk:
 //   POST <upload url>?uploadType=resumable  -> 200, Location: <session url>
 //   PUT  <session url>  Content-Range: bytes a-b/total -> 308 + Range: bytes=0-n (send n+1 next)

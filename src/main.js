@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import * as core from './actions.js';
 import { readInputs } from './inputs.js';
 import { run } from './run.js';

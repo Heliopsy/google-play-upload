@@ -27,7 +27,7 @@ That uploads the bundle and releases it to the internal track as `completed`.
 Pin a commit for supply-chain safety; the tag is the comment:
 
 ```yaml
-- uses: Heliopsy/google-play-upload@<full commit sha>  # v1.0.0
+- uses: Heliopsy/google-play-upload@<full commit sha>  # v1.0.2
 ```
 
 ### Staged rollout to production with notes in two languages
@@ -184,4 +184,4 @@ The tests run the action against a local fake of the Play API (`test/fake-play.j
 
 ## License
 
-MIT
+[AGPL-3.0](LICENSE) (`AGPL-3.0-only`). Using the action in a workflow is fine. If you distribute a modified version of the action, or run one as a service for others, its source has to stay open under the same license.
