@@ -114,7 +114,7 @@ export async function resumableUpload({
         // Every byte is in, Play is still processing the file. Poll until it answers.
         if (!processingSince) {
           processingSince = Date.now();
-          log('all bytes received by Play, waiting for it to process the file');
+          log('all bytes sent, waiting for Play to process the file');
         }
         const landed = await checkLanded().catch(() => null);
         if (landed) return landed;
@@ -123,6 +123,8 @@ export async function resumableUpload({
         }
         await sleep(pollIntervalMs, signal);
         try {
+          // Play reports the bytes before the final chunk until it has processed the file, so
+          // a short range here is no reason to send the final chunk again.
           const state = await query(session);
           if (state.done) return state.resource;
           if (state.expired) {
@@ -132,8 +134,6 @@ export async function resumableUpload({
             session = await startSession();
             offset = 0;
             processingSince = 0;
-          } else {
-            offset = state.offset;
           }
         } catch (err) {
           if (signal?.aborted) throw signal.reason;
@@ -154,6 +154,14 @@ export async function resumableUpload({
           'Content-Range': `bytes ${offset}-${end - 1}/${size}`,
         }, body, final ? Math.max(finalChunkTimeoutMs, chunkTimeoutMs) : chunkTimeoutMs);
       } catch (err) {
+        if (final && err?.bodySent && !signal?.aborted && isRetryableError(err)) {
+          // The whole file is with Play, which answers the last chunk only once it has
+          // processed the bundle. Sending it again would start that over: wait instead.
+          log(`final chunk sent, no answer in ${((Date.now() - chunkStarted) / 1000).toFixed(0)} s (${describe(err)}); `
+            + `waiting up to ${processingTimeoutMs / 1000} s for Play to process the file`);
+          offset = size;
+          continue;
+        }
         const context = final ? 'final chunk' : `chunk at ${mb(offset)} MB`;
         const landed = await retryOrThrow(err, context);
         if (landed) return landed;

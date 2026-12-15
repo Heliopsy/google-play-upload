@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 (2026-12-15)
+
+- The final chunk is not sent again after its bytes went out. Play answers it only once it has processed the bundle (a 128 MB bundle went unanswered for over 15 minutes), and resending it only waits again. The action now polls the session and the bundle list instead.
+- The commit is retried while Play reports that the bundle upload is not completed yet.
+- `processing-timeout-seconds` defaults to 1800 and also bounds the wait for the commit.
+
 ## 1.0.0 (2026-12-15)
 
 First release.

@@ -184,7 +184,7 @@ export function readInputs(env = process.env, cwd = process.cwd()) {
     chunkSize,
     chunkTimeoutMs: number('chunk-timeout-seconds', get('chunk-timeout-seconds'), 120, { min: 5 }) * 1000,
     finalChunkTimeoutMs: number('final-chunk-timeout-seconds', get('final-chunk-timeout-seconds'), 300, { min: 5 }) * 1000,
-    processingTimeoutMs: number('processing-timeout-seconds', get('processing-timeout-seconds'), 900, { min: 10 }) * 1000,
+    processingTimeoutMs: number('processing-timeout-seconds', get('processing-timeout-seconds'), 1800, { min: 10 }) * 1000,
     retries: number('retries', get('retries'), 6, { min: 0, max: 50, integer: true }),
     timeoutMs: number('timeout-minutes', get('timeout-minutes'), 45, { min: 0.05 }) * 60 * 1000,
     ipFamily,

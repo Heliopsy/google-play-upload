@@ -83,6 +83,7 @@ export function createClient({ ipFamily = 'auto', log = () => {} } = {}) {
         return;
       }
       let settled = false;
+      let bodySent = false;
       const options = { method, headers: allHeaders, agent: agents[u.protocol] };
       if (family) {
         options.family = family;
@@ -92,6 +93,14 @@ export function createClient({ ipFamily = 'auto', log = () => {} } = {}) {
       const finish = (fn, value) => {
         if (settled) return;
         settled = true;
+        // Tells the caller whether the whole request body had left before the failure.
+        if (fn === reject && value && typeof value === 'object') {
+          try {
+            value.bodySent = bodySent;
+          } catch {
+            // frozen error object
+          }
+        }
         signal?.removeEventListener('abort', onAbort);
         fn(value);
       };
@@ -119,6 +128,9 @@ export function createClient({ ipFamily = 'auto', log = () => {} } = {}) {
             body: Buffer.concat(chunks).toString('utf8'),
           });
         });
+      });
+      req.on('finish', () => {
+        bodySent = true;
       });
       if (payload) req.end(payload);
       else req.end();

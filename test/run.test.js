@@ -157,7 +157,22 @@ test('waits for Play to process a file it fully received', async () => {
   };
   const result = await go({ files: [file], finalChunkTimeoutMs: 300, chunkTimeoutMs: 300 });
   assert.deepEqual(result.versionCodes, [100]);
-  assert.ok(logs.some((l) => /all bytes received by Play/.test(l)), logs.join('\n'));
+  assert.equal(fake.state.bundles[0].sha256, sha256(file));
+  const session = [...fake.state.sessions.values()][0];
+  assert.equal(session.puts, 3, 'the final chunk is sent once');
+  assert.equal(session.restarts, undefined);
+  assert.ok(logs.some((l) => /final chunk sent, no answer/.test(l)), logs.join('\n'));
+  assert.ok(logs.some((l) => /waiting for Play to process the file/.test(l)), logs.join('\n'));
+});
+
+test('the commit waits while Play still processes the bundle', async () => {
+  const file = makeFile('app.aab', 300 * KIB);
+  let commits = 0;
+  fake.state.hooks.commit = () => (++commits <= 2 ? 'not-ready' : 'ok');
+  const result = await go({ files: [file] });
+  assert.equal(result.committed, true);
+  assert.equal(commits, 3);
+  assert.equal(logs.filter((l) => /still processing the upload, asking again/.test(l)).length, 2);
 });
 
 test('a file already on Play is not uploaded again', async () => {

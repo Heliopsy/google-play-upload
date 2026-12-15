@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as core from './actions.js';
 import { parseServiceAccount, TokenSource } from './auth.js';
-import { createClient } from './http.js';
+import { createClient, sleep } from './http.js';
 import { DEFAULT_API_BASE, describe, Play } from './play.js';
 import { resumableUpload } from './upload.js';
 
@@ -49,6 +49,28 @@ async function tracksHold(play, tracks, versionCodes) {
     return true;
   } finally {
     await play.deleteEdit(edit.id).catch(() => {});
+  }
+}
+
+// Play refuses the commit while a bundle of the edit is still being processed
+// ("Some of the Android App Bundle uploads are not completed yet"). Wait and ask again.
+const NOT_PROCESSED = /uploads are not completed yet|still being processed|not yet processed/i;
+
+async function commitWhenProcessed(play, editId, inputs, { signal, log, pollIntervalMs }) {
+  const since = Date.now();
+  let wait = Math.max(pollIntervalMs, 1);
+  for (;;) {
+    try {
+      return await play.commitEdit(editId, { changesNotSentForReview: inputs.changesNotSentForReview });
+    } catch (err) {
+      if (err.status !== 400 || !NOT_PROCESSED.test(err.message)) throw err;
+      if (Date.now() - since + wait > inputs.processingTimeoutMs) {
+        throw new Error(`Play was still processing the upload after ${inputs.processingTimeoutMs / 1000} s: ${err.message}`);
+      }
+      log(`commit: Play is still processing the upload, asking again in ${(wait / 1000).toFixed(0)} s`);
+      await sleep(wait, signal);
+      wait = Math.min(wait * 1.5, 60000);
+    }
   }
 }
 
@@ -164,7 +186,7 @@ export async function run(inputs, {
     }
 
     try {
-      await play.commitEdit(editId, { changesNotSentForReview: inputs.changesNotSentForReview });
+      await commitWhenProcessed(play, editId, inputs, { signal, log, pollIntervalMs });
     } catch (err) {
       if (signal.aborted || (err.status && err.status < 500 && err.status !== 429 && err.status !== 408)) throw err;
       log(`commit: ${describe(err)}; checking whether it went through`);

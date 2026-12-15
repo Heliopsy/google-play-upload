@@ -78,9 +78,9 @@ inputs:
     required: false
     default: "300"
   processing-timeout-seconds:
-    description: Time to wait for Play to process a file it has fully received but not answered for.
+    description: Time to wait for Play to process a file after its last chunk went out, and for the commit to be accepted.
     required: false
-    default: "900"
+    default: "1800"
   retries:
     description: Retries per chunk or request after a timeout, a network error, 429 or 5xx. The count starts again whenever a chunk gets through.
     required: false

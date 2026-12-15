@@ -1,6 +1,6 @@
 {
   "name": "google-play-upload",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "GitHub Action: upload Android app bundles and APKs to Google Play with a resumable, chunked upload",
   "type": "module",

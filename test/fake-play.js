@@ -42,6 +42,11 @@ export async function startFakePlay({ packageName = 'com.example.app' } = {}) {
   }
 
   function landFile(session) {
+    if (session.pending) {
+      session.chunks.push(session.pending);
+      session.received = session.total;
+      session.pending = null;
+    }
     const data = Buffer.concat(session.chunks);
     const sha256 = crypto.createHash('sha256').update(data).digest('hex');
     const sha1 = crypto.createHash('sha1').update(data).digest('hex');
@@ -109,13 +114,19 @@ export async function startFakePlay({ packageName = 'com.example.app' } = {}) {
         if (hook === 503 || hook === 500 || hook === 429) {
           return playError(res, hook, hook === 429 ? 'rate limited' : 'backend error');
         }
+        if (hook === 'take-and-hang') {
+          // What Play does with a big bundle: it holds the last chunk unanswered while it
+          // processes the file, and the status query reports the bytes before it.
+          if (session.pending) session.restarts = (session.restarts || 0) + 1;
+          session.pending = body;
+          return hang(res);
+        }
         session.chunks.push(body);
         session.received = end + 1;
         if (hook === 'land-and-hang') {
           landFile(session);
           return hang(res);
         }
-        if (hook === 'take-and-hang') return hang(res);
         if (final) return send(res, 200, landFile(session));
         return send(res, 308, '', rangeHeader());
       }
@@ -164,6 +175,9 @@ export async function startFakePlay({ packageName = 'com.example.app' } = {}) {
         }
         if (m[2] === 'commit') {
           const hook = state.hooks.commit?.(edit);
+          if (hook === 'not-ready') {
+            return send(res, 400, { error: { code: 400, message: 'Some of the Android App Bundle uploads are not completed yet.', status: 'INVALID_ARGUMENT' } });
+          }
           for (const [track, releases] of Object.entries(edit.tracks)) state.tracks[track] = releases;
           state.edits.delete(m[1]);
           state.committed.push({ id: m[1], query: url.search });
